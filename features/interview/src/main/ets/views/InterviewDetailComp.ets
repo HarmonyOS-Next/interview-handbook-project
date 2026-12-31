@@ -17,18 +17,39 @@ export struct InterviewDetailComp {
   })
   webController: webview.WebviewController = new webview.WebviewController()
 
+  private webReady: boolean = false
+  private disposed: boolean = false
+
+  private renderContent(): void {
+    if (!this.disposed && this.webReady && this.item.content) {
+      this.webController.runJavaScript(`writeContent(\`${this.item.content}\`)`)
+    }
+  }
+
   aboutToAppear(): void {
+    this.disposed = false
     this.dialog.open()
     const params = (router.getParams() || {}) as InterviewItem
     this.item = new InterviewItemModel(params)
     this.item.content = ''
     hdHttp.get<InterviewItem>(`question/${params.id}`).then(res => {
+      if (this.disposed) {
+        return
+      }
       this.item = new InterviewItemModel(res.data)
-      this.webController.runJavaScript(`writeContent(\`${res.data.content || ''}\`)`)
+      this.renderContent()
       this.dialog.close()
     }).catch(() => {
-      this.dialog.close()
+      if (!this.disposed) {
+        this.dialog.close()
+      }
     })
+  }
+
+  aboutToDisappear(): void {
+    this.disposed = true
+    this.webReady = false
+    this.dialog.close()
   }
 
   @Builder
@@ -90,7 +111,8 @@ export struct InterviewDetailComp {
             HdWeb({
               layoutMode: WebLayoutMode.FIT_CONTENT,
               controller: this.webController, onLoad: () => {
-                this.webController.runJavaScript(`writeContent(\`${this.item.content || ''}\`)`)
+                this.webReady = true
+                this.renderContent()
               }
             })
             // ref
