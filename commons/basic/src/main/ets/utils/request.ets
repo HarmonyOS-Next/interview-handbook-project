@@ -54,7 +54,7 @@ class HdHttp {
       if (res.result) {
         const result = res.result as HdResponse<T>
         if (result.code === 10000) {
-          logger.info(fullUrl, JSON.stringify(res.result).substring(0, 200))
+          logger.info(fullUrl, result.code.toString())
           return result
         }
         if (result.code === 401) {
